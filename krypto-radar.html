@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KRYPTO-RADAR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#040507;--bg2:#07080d;--bg-card:#0c0d14;--bg-card2:#10111a;
+  --btc:#f7931a;--btc-hi:#ffb84d;--btc-lo:#c27314;
+  --gold:#ffd166;--green:#00ff88;--red:#ff3c3c;--cyan:#00d4ff;--purple:#b06cff;
+  --text-1:#f0ebe0;--text-2:#6e6456;--text-3:#302c28;
+  --border:rgba(247,147,26,.13);--border-h:rgba(247,147,26,.5);
+  --grd:linear-gradient(135deg,#f7931a 0%,#ffb84d 60%,#ffd166 100%);
+  --grd-r:linear-gradient(135deg,#ffd166 0%,#ffb84d 40%,#f7931a 100%);
+  --g1:0 0 12px rgba(247,147,26,.5);
+  --g2:0 0 30px rgba(247,147,26,.5),0 0 80px rgba(247,147,26,.18);
+  --g3:0 0 60px rgba(247,147,26,.6),0 0 140px rgba(247,147,26,.25),0 0 300px rgba(247,147,26,.08);
+  --gc:0 4px 30px rgba(0,0,0,.7),0 0 40px rgba(247,147,26,.07);
+  --gch:0 4px 30px rgba(0,0,0,.8),0 0 60px rgba(247,147,26,.25);
+  --fh:'Bebas Neue',sans-serif;--fm:'Space Mono',monospace;--fb:'Outfit',sans-serif
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--fb);background:var(--bg);color:var(--text-1);overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--btc-lo);border-radius:2px}
+
+.view{display:none}.view.active{display:block}
+#admin-view{display:none;flex-direction:column;min-height:100vh}
+#admin-view.active{display:flex}
+
+/* ── BG LAYERS ── */
+.bg-base{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 120% 90% at 50% -10%,rgba(247,147,26,.055) 0%,transparent 60%),
+             radial-gradient(ellipse 80% 60% at 80% 110%,rgba(180,80,0,.04) 0%,transparent 55%)}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(247,147,26,.035) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(247,147,26,.035) 1px,transparent 1px);
+  background-size:48px 48px}
+.bg-scan{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.08) 3px,rgba(0,0,0,.08) 4px)}
+.bg-diag{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:repeating-linear-gradient(-55deg,transparent,transparent 90px,rgba(247,147,26,.022) 90px,rgba(247,147,26,.022) 91px)}
+.glow-tl{position:fixed;width:1400px;height:1400px;top:-700px;left:-600px;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(247,147,26,.10) 0%,rgba(200,80,0,.04) 35%,transparent 65%);
+  animation:drift1 20s ease-in-out infinite alternate}
+.glow-br{position:fixed;width:900px;height:900px;bottom:-400px;right:-300px;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(247,147,26,.07) 0%,transparent 60%);
+  animation:drift2 25s ease-in-out infinite alternate}
+.glow-c{position:fixed;width:700px;height:700px;top:30%;left:30%;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(247,147,26,.028) 0%,transparent 65%);
+  animation:drift3 18s ease-in-out infinite alternate;transform:translate(-50%,-50%)}
+@keyframes drift1{from{transform:translate(0,0)}to{transform:translate(80px,60px)}}
+@keyframes drift2{from{transform:translate(0,0)}to{transform:translate(-60px,-80px)}}
+@keyframes drift3{from{transform:translate(-50%,-50%)}to{transform:translate(-47%,-53%)}}
+
+/* ── NOISE OVERLAY ── */
+.noise{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px 200px}
+
+/* ── NAVBAR ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;height:62px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 2rem;
+  background:rgba(4,5,7,.88);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer}
+.logo-hex{width:36px;height:36px;border-radius:9px;background:var(--grd);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;font-weight:900;color:#fff;
+  box-shadow:var(--g2);font-family:var(--fm);
+  position:relative;overflow:hidden}
+.logo-hex::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.25) 0%,transparent 50%)}
+.logo-hex-inner{position:relative;z-index:1}
+.logo-wordmark{display:flex;flex-direction:column;line-height:1}
+.logo-name{font-family:var(--fh);font-size:1.35rem;letter-spacing:.06em;color:var(--text-1)}
+.logo-name span{background:var(--grd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  text-shadow:none;filter:drop-shadow(0 0 8px rgba(247,147,26,.6))}
+.logo-sub{font-family:var(--fm);font-size:.5rem;color:var(--text-2);letter-spacing:.2em;text-transform:uppercase;margin-top:1px}
+.nav-links{display:flex;align-items:center;gap:.15rem}
+.nl{background:none;border:none;cursor:pointer;font-family:var(--fb);font-size:.82rem;font-weight:500;
+  color:var(--text-2);padding:.4rem .9rem;border-radius:6px;transition:color .2s,background .2s;text-decoration:none;display:inline-block}
+.nl:hover{color:var(--text-1);background:rgba(247,147,26,.07)}
+.nl.act{color:var(--btc) !important}
+.nav-right{display:flex;align-items:center;gap:.75rem}
+.btn-cms{background:var(--grd);color:#1a0a00;border:none;border-radius:8px;
+  padding:.42rem 1.1rem;font-size:.78rem;font-weight:700;letter-spacing:.04em;
+  cursor:pointer;font-family:var(--fm);box-shadow:var(--g1);transition:box-shadow .2s,transform .2s}
+.btn-cms:hover{box-shadow:var(--g2);transform:translateY(-1px)}
+
+/* ── TICKER ── */
+.ticker{position:fixed;top:62px;left:0;right:0;z-index:199;height:30px;
+  background:rgba(4,5,7,.95);border-bottom:1px solid var(--border);overflow:hidden;
+  display:flex;align-items:center}
+.ticker-track{display:flex;white-space:nowrap;animation:tick 40s linear infinite}
+.tick-it{display:flex;align-items:center;gap:6px;padding:0 1.6rem;
+  font-family:var(--fm);font-size:.66rem;color:var(--text-2);
+  border-right:1px solid var(--border)}
+.tick-it .ts{color:var(--btc);font-weight:700;text-shadow:0 0 8px rgba(247,147,26,.6)}
+.tick-it .tu{color:var(--green)}
+.tick-it .td{color:var(--red)}
+.tick-dot{width:5px;height:5px;border-radius:50%;background:var(--btc);margin-right:4px;
+  box-shadow:0 0 6px var(--btc);animation:pulse-dot 2s ease-in-out infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.3}}
+
+.page-wrap{padding-top:92px;position:relative;z-index:1}
+
+/* ── HERO ── */
+.hero{max-width:1140px;margin:0 auto;padding:4rem 2rem 3.5rem;
+  display:grid;grid-template-columns:1.1fr 1fr;gap:4rem;align-items:center}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:1.25rem;
+  font-family:var(--fm);font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--btc);padding:.32rem .9rem;border-radius:20px;
+  background:rgba(247,147,26,.08);border:1px solid rgba(247,147,26,.3);
+  text-shadow:0 0 10px rgba(247,147,26,.5)}
+.hero-eyebrow::before{content:'◉';font-size:.55rem;animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.hero h1{font-family:var(--fh);font-size:clamp(3rem,6vw,5rem);line-height:.95;
+  letter-spacing:.03em;color:var(--text-1);margin-bottom:1.1rem}
+.hero h1 .hl{background:var(--grd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 20px rgba(247,147,26,.5))}
+.hero h1 .dim{color:var(--text-2)}
+.hero-desc{font-size:.95rem;color:var(--text-2);line-height:1.75;margin-bottom:2rem;max-width:440px}
+.hero-btns{display:flex;gap:.65rem;flex-wrap:wrap}
+.hbtn-p{background:var(--grd);color:#1a0800;border:none;border-radius:10px;
+  padding:.7rem 1.6rem;font-size:.88rem;font-weight:700;cursor:pointer;
+  font-family:var(--fb);box-shadow:var(--g2);transition:all .2s;letter-spacing:.02em}
+.hbtn-p:hover{box-shadow:var(--g3);transform:translateY(-2px) scale(1.02)}
+.hbtn-o{background:transparent;border:1px solid var(--border-h);color:var(--text-1);
+  border-radius:10px;padding:.7rem 1.6rem;font-size:.88rem;font-weight:500;cursor:pointer;
+  font-family:var(--fb);transition:all .2s}
+.hbtn-o:hover{background:rgba(247,147,26,.07);box-shadow:0 0 20px rgba(247,147,26,.12)}
+
+/* HERO STAT CARDS */
+.hero-r{display:flex;flex-direction:column;gap:.9rem}
+.sc{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;
+  padding:1.1rem 1.4rem;display:flex;align-items:center;gap:1.1rem;
+  box-shadow:var(--gc);transition:all .3s;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(247,147,26,.04) 0%,transparent 60%);
+  pointer-events:none}
+.sc:hover{border-color:var(--border-h);box-shadow:var(--gch);transform:translateX(4px)}
+.sc-icon{width:46px;height:46px;border-radius:11px;
+  background:rgba(247,147,26,.1);border:1px solid rgba(247,147,26,.25);
+  display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;
+  box-shadow:inset 0 0 20px rgba(247,147,26,.1)}
+.sc-icon.eth-i{background:rgba(0,212,255,.08);border-color:rgba(0,212,255,.2);box-shadow:inset 0 0 20px rgba(0,212,255,.08)}
+.sc-icon.alt-i{background:rgba(176,108,255,.08);border-color:rgba(176,108,255,.2);box-shadow:inset 0 0 20px rgba(176,108,255,.08)}
+.sc-lbl{font-family:var(--fm);font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--text-2)}
+.sc-val{font-family:var(--fm);font-size:1.1rem;font-weight:700;color:var(--text-1);margin-top:.15rem}
+.sc-val.btc-v{color:var(--btc);text-shadow:0 0 14px rgba(247,147,26,.4)}
+.sc-sub{font-size:.72rem;color:var(--text-3);margin-top:.1rem}
+
+/* ── SECTIONS ── */
+.section{max-width:1140px;margin:0 auto;padding:0 2rem 4rem}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:2rem}
+.sh-left{}
+.sh-title{font-family:var(--fh);font-size:2rem;letter-spacing:.05em;color:var(--text-1)}
+.sh-title span{color:var(--btc);text-shadow:0 0 20px rgba(247,147,26,.45)}
+.sh-bar{height:2px;width:52px;background:var(--grd);border-radius:2px;margin-top:5px;
+  box-shadow:0 0 10px rgba(247,147,26,.5)}
+.sh-sub{font-family:var(--fm);font-size:.62rem;color:var(--text-3);letter-spacing:.06em;margin-top:3px}
+.see-all{font-family:var(--fm);font-size:.7rem;color:var(--btc);cursor:pointer;
+  background:none;border:none;border-bottom:1px solid rgba(247,147,26,.3);padding-bottom:1px;
+  text-shadow:0 0 8px rgba(247,147,26,.4);transition:text-shadow .2s}
+.see-all:hover{text-shadow:0 0 16px rgba(247,147,26,.7)}
+
+/* ── DIVIDER ── */
+.div-glw{height:1px;background:linear-gradient(90deg,transparent 0%,rgba(247,147,26,.2) 20%,rgba(247,147,26,.5) 50%,rgba(247,147,26,.2) 80%,transparent 100%);
+  max-width:1140px;margin:0 auto 3.5rem;
+  box-shadow:0 0 12px rgba(247,147,26,.2)}
+
+/* ── FEATURED ── */
+#featured-section{display:none}
+.feat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;overflow:hidden;
+  display:grid;grid-template-columns:1fr 1.15fr;min-height:310px;
+  box-shadow:var(--gc);transition:all .35s;cursor:pointer;position:relative}
+.feat-card::after{content:'';position:absolute;inset:0;border-radius:18px;
+  box-shadow:inset 0 0 80px rgba(247,147,26,.03);pointer-events:none}
+.feat-card:hover{border-color:var(--border-h);box-shadow:var(--gch)}
+.feat-img{background:linear-gradient(135deg,#070810 0%,#0f1120 40%,#160e00 100%);
+  position:relative;display:flex;align-items:center;justify-content:center;min-height:260px}
+.feat-img::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 80% at 50% 50%,rgba(247,147,26,.08) 0%,transparent 70%)}
+.feat-sym{font-family:var(--fh);font-size:7rem;color:var(--btc);opacity:.12;
+  letter-spacing:-.02em;text-shadow:0 0 60px var(--btc);position:relative;z-index:1}
+.feat-badge{position:absolute;top:1.1rem;left:1.1rem;font-family:var(--fm);font-size:.6rem;
+  text-transform:uppercase;letter-spacing:.1em;padding:.25rem .8rem;border-radius:20px;
+  background:rgba(247,147,26,.12);border:1px solid rgba(247,147,26,.35);color:var(--btc);
+  text-shadow:0 0 8px rgba(247,147,26,.5)}
+.feat-lbl{position:absolute;bottom:1.1rem;left:1.1rem;font-family:var(--fm);font-size:.6rem;
+  font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.22rem .7rem;border-radius:4px;
+  background:var(--grd);color:#1a0800;box-shadow:var(--g1)}
+.feat-body{padding:2rem 2.2rem;display:flex;flex-direction:column;justify-content:center}
+.pmeta{display:flex;align-items:center;gap:.9rem;margin-bottom:1rem;flex-wrap:wrap}
+.av{width:28px;height:28px;border-radius:50%;background:var(--grd);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;font-weight:700;color:#1a0800;flex-shrink:0}
+.pmeta-auth{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--text-2)}
+.pdot{color:var(--text-3);font-size:.65rem}
+.pdate{font-family:var(--fm);font-size:.68rem;color:var(--text-3)}
+.pread{font-size:.72rem;color:var(--text-3)}
+.feat-body h2{font-family:var(--fh);font-size:1.9rem;letter-spacing:.03em;
+  color:var(--text-1);line-height:1.1;margin-bottom:.8rem}
+.feat-body p{font-size:.88rem;color:var(--text-2);line-height:1.7;margin-bottom:1.4rem}
+.tag-row{display:flex;gap:.4rem;flex-wrap:wrap}
+.tag{font-family:var(--fm);font-size:.62rem;padding:.18rem .6rem;border-radius:5px;
+  background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--text-3)}
+.tag.hot{color:var(--btc);border-color:rgba(247,147,26,.3);background:rgba(247,147,26,.06);
+  text-shadow:0 0 6px rgba(247,147,26,.3)}
+
+/* ── POSTS GRID ── */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem}
+.pc{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;
+  display:flex;flex-direction:column;cursor:pointer;
+  box-shadow:var(--gc);transition:all .3s;position:relative}
+.pc::before{content:'';position:absolute;inset:0;border-radius:14px;
+  background:linear-gradient(135deg,rgba(247,147,26,.03) 0%,transparent 50%);pointer-events:none;z-index:0}
+.pc:hover{border-color:var(--border-h);box-shadow:var(--gch);transform:translateY(-4px)}
+.pc:hover .pc-sym{opacity:.2;text-shadow:0 0 80px var(--btc)}
+.pc-img{height:128px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#06070e,#10111c);
+  display:flex;align-items:center;justify-content:center}
+.pc-img::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 100% 100% at 50% 50%,rgba(247,147,26,.06) 0%,transparent 70%)}
+.pc-sym{font-family:var(--fh);font-size:4rem;color:var(--btc);opacity:.10;letter-spacing:0;
+  transition:all .3s;position:relative;z-index:1}
+.pc-cat-b{position:absolute;top:.7rem;left:.7rem;font-family:var(--fm);font-size:.58rem;
+  text-transform:uppercase;letter-spacing:.08em;padding:.18rem .55rem;border-radius:4px;z-index:2}
+.pc-cat-b.analysis{background:rgba(247,147,26,.12);color:var(--btc);border:1px solid rgba(247,147,26,.3);text-shadow:0 0 6px rgba(247,147,26,.4)}
+.pc-cat-b.tutorial{background:rgba(0,255,136,.08);color:var(--green);border:1px solid rgba(0,255,136,.2)}
+.pc-cat-b.defi{background:rgba(176,108,255,.08);color:var(--purple);border:1px solid rgba(176,108,255,.2)}
+.pc-cat-b.news{background:rgba(0,212,255,.07);color:var(--cyan);border:1px solid rgba(0,212,255,.18)}
+.pc-body{padding:1rem 1.2rem 1.2rem;flex:1;display:flex;flex-direction:column;position:relative;z-index:1}
+.pc-body h3{font-family:var(--fh);font-size:1.15rem;letter-spacing:.03em;
+  color:var(--text-1);line-height:1.2;margin-bottom:.55rem}
+.pc-body p{font-size:.8rem;color:var(--text-2);line-height:1.6;flex:1}
+.pc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:.9rem}
+.pc-dt{font-family:var(--fm);font-size:.65rem;color:var(--text-3)}
+.pc-rd{font-family:var(--fm);font-size:.65rem;color:var(--btc);
+  display:flex;align-items:center;gap:3px;text-shadow:0 0 6px rgba(247,147,26,.3)}
+.empty-st{grid-column:1/-1;text-align:center;padding:4.5rem 2rem;
+  color:var(--text-3);font-family:var(--fm);font-size:.8rem}
+.empty-st .ek{font-size:3rem;margin-bottom:1rem;opacity:.2}
+
+/* ── CATEGORIES ── */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem}
+.ccard{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;
+  padding:1.4rem;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+.ccard::before{content:'';position:absolute;inset:0;opacity:0;
+  background:radial-gradient(ellipse 80% 80% at 50% 50%,rgba(247,147,26,.08) 0%,transparent 70%);
+  transition:opacity .3s}
+.ccard:hover{border-color:var(--border-h);box-shadow:var(--gch);transform:translateY(-3px)}
+.ccard:hover::before{opacity:1}
+.cc-icon{font-size:1.6rem;margin-bottom:.6rem;position:relative;z-index:1}
+.cc-name{font-family:var(--fh);font-size:1.15rem;letter-spacing:.05em;color:var(--text-1);position:relative;z-index:1}
+.cc-cnt{font-family:var(--fm);font-size:.62rem;color:var(--text-3);margin-top:.2rem;position:relative;z-index:1}
+
+/* ── SIDEBAR LAYOUT ── */
+.cs-wrap{display:grid;grid-template-columns:1fr 300px;gap:2rem}
+.sb-card{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;
+  padding:1.4rem;margin-bottom:1.1rem;position:relative;overflow:hidden}
+.sb-card::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(247,147,26,.03) 0%,transparent 60%);pointer-events:none}
+.sb-card h4{font-family:var(--fh);font-size:1rem;letter-spacing:.06em;color:var(--text-1);
+  margin-bottom:1rem;padding-bottom:.7rem;border-bottom:1px solid var(--border)}
+.about-txt{font-size:.82rem;color:var(--text-2);line-height:1.75}
+.soc-row{display:flex;gap:.5rem;margin-top:1rem}
+.soc-btn{width:34px;height:34px;border-radius:8px;background:rgba(247,147,26,.07);
+  border:1px solid rgba(247,147,26,.2);display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;cursor:pointer;transition:all .2s;box-shadow:0 0 10px rgba(247,147,26,.05)}
+.soc-btn:hover{background:rgba(247,147,26,.15);box-shadow:0 0 16px rgba(247,147,26,.2);border-color:var(--border-h)}
+.nl-form{display:flex;flex-direction:column;gap:.55rem}
+.nl-inp{width:100%;background:rgba(247,147,26,.04);border:1px solid var(--border);
+  border-radius:8px;padding:.6rem .85rem;font-family:var(--fb);font-size:.82rem;
+  color:var(--text-1);outline:none;transition:border-color .2s,box-shadow .2s}
+.nl-inp::placeholder{color:var(--text-3)}
+.nl-inp:focus{border-color:var(--border-h);box-shadow:0 0 14px rgba(247,147,26,.15)}
+.nl-btn{background:var(--grd);color:#1a0800;border:none;border-radius:8px;
+  padding:.6rem;font-weight:700;font-size:.82rem;cursor:pointer;font-family:var(--fm);
+  transition:all .2s;letter-spacing:.04em;box-shadow:var(--g1)}
+.nl-btn:hover{box-shadow:var(--g2)}
+.pop-it{display:flex;align-items:flex-start;gap:.7rem;padding:.55rem 0;
+  border-bottom:1px solid var(--border);cursor:pointer;transition:all .2s}
+.pop-it:last-child{border-bottom:none}
+.pop-it:hover .pop-t{color:var(--btc)}
+.pop-n{font-family:var(--fm);font-size:.68rem;color:var(--text-3);width:16px;flex-shrink:0;padding-top:2px}
+.pop-t{font-size:.8rem;color:var(--text-1);line-height:1.4;transition:color .2s}
+
+/* ── POST SINGLE ── */
+#post-view{background:var(--bg)}
+.post-full{max-width:760px;margin:0 auto;padding:3rem 2rem 5rem}
+.back-btn{display:inline-flex;align-items:center;gap:5px;font-family:var(--fm);font-size:.72rem;
+  color:var(--text-2);cursor:pointer;background:none;border:none;margin-bottom:2rem;transition:color .2s}
+.back-btn:hover{color:var(--btc);text-shadow:0 0 8px rgba(247,147,26,.4)}
+.pv-cat{display:inline-block;margin-bottom:.9rem;font-family:var(--fm);font-size:.62rem;
+  text-transform:uppercase;letter-spacing:.12em;padding:.25rem .8rem;border-radius:5px}
+.pv-title{font-family:var(--fh);font-size:clamp(2rem,5vw,3rem);letter-spacing:.03em;
+  color:var(--text-1);line-height:1.05;margin-bottom:.9rem}
+.pv-exc{font-size:1rem;color:var(--text-2);line-height:1.75;margin-bottom:1.4rem}
+.post-div{height:1px;margin:2rem 0;
+  background:linear-gradient(90deg,transparent 0%,rgba(247,147,26,.3) 30%,rgba(247,147,26,.6) 50%,rgba(247,147,26,.3) 70%,transparent 100%);
+  box-shadow:0 0 10px rgba(247,147,26,.2)}
+.post-body{font-size:.95rem;color:var(--text-2);line-height:1.85}
+.post-body h2{font-family:var(--fh);font-size:1.5rem;letter-spacing:.04em;color:var(--text-1);margin:2.2rem 0 .8rem}
+.post-body h3{font-family:var(--fh);font-size:1.15rem;letter-spacing:.03em;color:var(--text-1);margin:1.8rem 0 .6rem}
+.post-body p{margin-bottom:1.2rem}
+.post-body blockquote{border-left:3px solid var(--btc);padding:.7rem 1.2rem;
+  background:rgba(247,147,26,.05);border-radius:0 8px 8px 0;margin:1.5rem 0;
+  color:var(--text-1);font-style:italic;box-shadow:-4px 0 20px rgba(247,147,26,.1)}
+.post-body code{font-family:var(--fm);font-size:.82em;
+  background:rgba(247,147,26,.08);padding:.12em .4em;border-radius:4px;color:var(--btc-hi)}
+.post-body ul,.post-body ol{margin:.7rem 0 1.2rem 1.5rem}
+.post-body li{margin-bottom:.4rem}
+.post-body a{color:var(--btc)}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);background:rgba(4,5,7,.97);position:relative;z-index:1}
+footer::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(247,147,26,.4) 30%,rgba(247,147,26,.8) 50%,rgba(247,147,26,.4) 70%,transparent);
+  box-shadow:0 0 16px rgba(247,147,26,.3)}
+.footer-grid{max-width:1140px;margin:0 auto;padding:3rem 2rem 1.5rem;
+  display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:3rem}
+.ft-brand p{font-size:.8rem;color:var(--text-3);line-height:1.7;margin-top:.7rem}
+.ft-col h5{font-family:var(--fh);font-size:.9rem;letter-spacing:.08em;color:var(--text-1);margin-bottom:1rem}
+.ft-col a{display:block;font-size:.78rem;color:var(--text-3);text-decoration:none;
+  margin-bottom:.45rem;transition:color .2s,text-shadow .2s;cursor:pointer}
+.ft-col a:hover{color:var(--btc);text-shadow:0 0 8px rgba(247,147,26,.3)}
+.footer-bot{max-width:1140px;margin:0 auto;padding:1.1rem 2rem;
+  border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--fm);font-size:.65rem;color:var(--text-3)}
+.ft-blip{display:inline-flex;align-items:center;gap:5px;color:var(--btc);
+  text-shadow:0 0 8px rgba(247,147,26,.4)}
+.ft-blip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--btc);
+  box-shadow:0 0 6px var(--btc);animation:pulse-dot 2s infinite}
+
+/* ── ADMIN PANEL ── */
+.a-layout{display:flex;flex:1;padding-top:62px}
+.a-side{width:234px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);
+  padding:1.25rem 0;position:sticky;top:62px;align-self:flex-start;height:calc(100vh - 62px);overflow-y:auto}
+.a-side-ttl{font-family:var(--fm);font-size:.6rem;color:var(--text-3);text-transform:uppercase;
+  letter-spacing:.14em;padding:0 1.1rem;margin-bottom:.4rem;margin-top:.9rem}
+.a-side-ttl:first-child{margin-top:0}
+.anav{display:flex;align-items:center;gap:.7rem;padding:.55rem 1.1rem;
+  font-size:.82rem;color:var(--text-2);cursor:pointer;transition:all .15s;
+  border:none;background:none;width:100%;text-align:left;font-family:var(--fb);border-radius:0}
+.anav:hover{color:var(--text-1);background:rgba(247,147,26,.05)}
+.anav.act{color:var(--btc);background:rgba(247,147,26,.08);text-shadow:0 0 8px rgba(247,147,26,.3)}
+.anav .ni{font-size:.95rem;width:18px;text-align:center}
+.a-badge{display:inline-block;background:var(--btc);color:#1a0800;
+  font-size:.58rem;font-weight:700;border-radius:10px;padding:0 5px;min-width:16px;
+  text-align:center;margin-left:3px;box-shadow:0 0 6px rgba(247,147,26,.5)}
+.a-cont{flex:1;padding:2rem;overflow-y:auto}
+.a-sec{display:none}.a-sec.act{display:block}
+.a-hdr{margin-bottom:1.75rem}
+.a-hdr h2{font-family:var(--fh);font-size:1.8rem;letter-spacing:.06em;color:var(--text-1)}
+.a-hdr p{font-size:.8rem;color:var(--text-3);margin-top:.2rem;font-family:var(--fm)}
+.a-card{background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:1.4rem;margin-bottom:1.4rem;
+  position:relative;overflow:hidden}
+.a-card::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(247,147,26,.03) 0%,transparent 50%)}
+.a-card h3{font-family:var(--fh);font-size:1rem;letter-spacing:.06em;color:var(--text-1);margin-bottom:1.1rem}
+.a-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem;margin-bottom:1.75rem}
+.ast{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:1.1rem;position:relative;overflow:hidden}
+.ast::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--grd);
+  box-shadow:0 0 8px rgba(247,147,26,.4)}
+.ast-l{font-family:var(--fm);font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3)}
+.ast-v{font-family:var(--fh);font-size:2rem;letter-spacing:.03em;color:var(--btc);margin:.25rem 0;
+  text-shadow:0 0 20px rgba(247,147,26,.3)}
+.ast-n{font-size:.72rem;color:var(--text-3)}
+/* Form */
+.fg{margin-bottom:1.15rem}
+.fg label{display:block;font-family:var(--fm);font-size:.65rem;color:var(--text-2);
+  letter-spacing:.06em;margin-bottom:.35rem;text-transform:uppercase}
+.fc{width:100%;background:rgba(247,147,26,.04);border:1px solid var(--border);
+  border-radius:8px;padding:.6rem .85rem;font-family:var(--fb);font-size:.82rem;
+  color:var(--text-1);outline:none;transition:all .2s}
+.fc:focus{border-color:var(--border-h);box-shadow:0 0 16px rgba(247,147,26,.12)}
+.fc::placeholder{color:var(--text-3)}
+textarea.fc{resize:vertical;min-height:130px;line-height:1.6}
+select.fc{cursor:pointer}select.fc option{background:var(--bg-card)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.9rem}
+.btn-sv{background:var(--grd);color:#1a0800;border:none;border-radius:8px;
+  padding:.62rem 1.4rem;font-weight:700;font-size:.82rem;cursor:pointer;
+  font-family:var(--fm);letter-spacing:.04em;box-shadow:var(--g1);transition:all .2s}
+.btn-sv:hover{box-shadow:var(--g2);transform:translateY(-1px)}
+.btn-del{background:rgba(255,60,60,.08);color:var(--red);border:1px solid rgba(255,60,60,.22);
+  border-radius:7px;padding:.38rem .9rem;font-size:.75rem;cursor:pointer;font-family:var(--fm);transition:background .2s}
+.btn-del:hover{background:rgba(255,60,60,.18)}
+.btn-edt{background:rgba(247,147,26,.1);color:var(--btc);border:1px solid rgba(247,147,26,.25);
+  border-radius:7px;padding:.38rem .9rem;font-size:.75rem;cursor:pointer;font-family:var(--fm);
+  transition:all .2s;text-shadow:0 0 6px rgba(247,147,26,.3)}
+.btn-edt:hover{background:rgba(247,147,26,.2);box-shadow:0 0 10px rgba(247,147,26,.2)}
+.btn-add{background:rgba(0,255,136,.08);color:var(--green);border:1px solid rgba(0,255,136,.2);
+  border-radius:7px;padding:.32rem .85rem;font-size:.7rem;cursor:pointer;font-family:var(--fm);transition:background .2s}
+.btn-add:hover{background:rgba(0,255,136,.15)}
+.a-tbl{width:100%;border-collapse:collapse}
+.a-tbl th{text-align:left;font-family:var(--fm);font-size:.6rem;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--text-3);padding:.55rem .7rem;border-bottom:1px solid var(--border)}
+.a-tbl td{padding:.7rem;border-bottom:1px solid rgba(255,255,255,.03);
+  font-size:.8rem;color:var(--text-2);vertical-align:middle}
+.a-tbl tr:hover td{background:rgba(247,147,26,.025)}
+.ttt{color:var(--text-1);font-weight:500;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spill{font-family:var(--fm);font-size:.62rem;padding:.16rem .55rem;border-radius:20px;display:inline-block}
+.spill.pub{background:rgba(0,255,136,.08);color:var(--green);border:1px solid rgba(0,255,136,.2)}
+.spill.dft{background:rgba(247,147,26,.08);color:var(--btc);border:1px solid rgba(247,147,26,.2)}
+.acts{display:flex;gap:.4rem}
+.tog-wrap{display:flex;align-items:center;gap:.7rem}
+.tog{position:relative;display:inline-block;width:38px;height:20px}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;cursor:pointer;inset:0;background:rgba(255,255,255,.08);border-radius:20px;transition:background .2s}
+.tog-sl::before{content:'';position:absolute;width:14px;height:14px;left:3px;bottom:3px;
+  background:#fff;border-radius:50%;transition:transform .2s}
+.tog input:checked+.tog-sl{background:var(--btc-lo);box-shadow:0 0 8px rgba(247,147,26,.3)}
+.tog input:checked+.tog-sl::before{transform:translateX(18px)}
+.tog-lbl{font-size:.8rem;color:var(--text-2)}
+.col-opts{display:flex;gap:.55rem;flex-wrap:wrap}
+.c-opt{width:28px;height:28px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:all .15s;outline:none}
+.c-opt.sel,.c-opt:hover{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.3)}
+/* Toast */
+.toast{position:fixed;bottom:2rem;right:2rem;z-index:9999;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:10px;
+  padding:.9rem 1.4rem;font-size:.82rem;color:var(--text-1);
+  display:flex;align-items:center;gap:.7rem;
+  box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 30px rgba(247,147,26,.08);
+  transform:translateY(100px);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.toast.on{transform:translateY(0);opacity:1}
+.toast.suc{border-color:rgba(0,255,136,.3)}
+.toast.err{border-color:rgba(255,60,60,.3)}
+.toast.suc .ti::before{content:'✓';color:var(--green)}
+.toast.err .ti::before{content:'✕';color:var(--red)}
+/* Modal */
+.modal-ov{display:none;position:fixed;inset:0;z-index:999;
+  background:rgba(2,3,6,.88);backdrop-filter:blur(10px);align-items:center;justify-content:center}
+.modal-ov.on{display:flex}
+.modal{background:var(--bg-card);border:1px solid var(--border-h);border-radius:16px;
+  max-width:580px;width:94%;padding:2rem;position:relative;
+  box-shadow:var(--g2),0 20px 60px rgba(0,0,0,.6)}
+.modal-cl{position:absolute;top:1rem;right:1rem;background:none;border:none;
+  color:var(--text-2);font-size:1.1rem;cursor:pointer;padding:.25rem .5rem;
+  border-radius:6px;transition:color .2s}
+.modal-cl:hover{color:var(--text-1)}
+.modal h3{font-family:var(--fh);font-size:1.4rem;letter-spacing:.05em;color:var(--text-1);margin-bottom:1.4rem}
+/* Radar ring deco */
+.radar-deco{position:absolute;top:50%;right:-60px;transform:translateY(-50%);
+  width:180px;height:180px;pointer-events:none;opacity:.06}
+.radar-deco svg{width:100%;height:100%}
+
+@media(max-width:920px){
+  .hero{grid-template-columns:1fr;gap:2rem}.hero-r{order:-1}
+  .pgrid{grid-template-columns:1fr 1fr}.cat-grid{grid-template-columns:1fr 1fr}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:2rem}
+  .feat-card{grid-template-columns:1fr}.feat-img{min-height:160px}
+  .a-stats{grid-template-columns:1fr 1fr}.cs-wrap{grid-template-columns:1fr}
+  .fr,.fr3{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .pgrid{grid-template-columns:1fr}.cat-grid{grid-template-columns:1fr 1fr}
+  .a-side{display:none}nav{padding:0 1rem}
+  .a-stats{grid-template-columns:1fr 1fr}
+}
+.page-wrap{animation:fadeUp .45s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- BG -->
+<div class="bg-base"></div>
+<div class="bg-grid"></div>
+<div class="bg-scan"></div>
+<div class="bg-diag"></div>
+<div class="glow-tl"></div>
+<div class="glow-br"></div>
+<div class="glow-c"></div>
+<div class="noise"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="ti"></span><span id="tmsg"></span></div>
+
+<!-- ═══════════════════ NAVBAR ═══════════════════ -->
+<nav>
+  <div class="nav-logo" onclick="showView('home')">
+    <div class="logo-hex"><span class="logo-hex-inner" id="logo-icon-el">₿</span></div>
+    <div class="logo-wordmark">
+      <div class="logo-name">KRYPTO<span>-RADAR</span></div>
+      <div class="logo-sub" id="logo-sub-el">Web3 Intelligence</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <button class="nl" onclick="showView('home');filterCat('all')">Start</button>
+    <button class="nl" onclick="filterCat('analysis');showView('home')">Analizy</button>
+    <button class="nl" onclick="filterCat('tutorial');showView('home')">Tutoriale</button>
+    <button class="nl" onclick="filterCat('defi');showView('home')">DeFi</button>
+    <button class="nl" onclick="filterCat('news');showView('home')">News</button>
+  </div>
+  <div class="nav-right">
+    <button class="btn-cms" onclick="openAdmin()">⚙ PANEL CMS</button>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-track" id="ticker-inner">
+    <div class="tick-it"><div class="tick-dot"></div><span class="ts">BTC</span><span>–</span></div>
+    <div class="tick-it"><div class="tick-dot"></div><span class="ts">ETH</span><span>–</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ HOME ═══════════════════ -->
+<div id="home-view" class="view active">
+<div class="page-wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-l">
+      <div class="hero-eyebrow" id="hero-tag-el">Blog kryptowalutowy</div>
+      <h1 id="hero-title-el">KRYPTO<br><span class="hl">RADAR</span><br><span class="dim">WEB3</span></h1>
+      <p class="hero-desc" id="hero-desc-el">Dodaj opis strony w panelu CMS. Tu możesz przedstawić czytelnikom misję bloga, czego się nauczą i dlaczego warto śledzić Twoje analizy.</p>
+      <div class="hero-btns">
+        <button class="hbtn-p" onclick="filterCat('analysis');document.getElementById('posts-sec').scrollIntoView({behavior:'smooth'})">📊 Przeglądaj analizy</button>
+        <button class="hbtn-o" onclick="filterCat('tutorial');document.getElementById('posts-sec').scrollIntoView({behavior:'smooth'})">📖 Dla początkujących</button>
+      </div>
+    </div>
+    <div class="hero-r">
+      <div class="sc">
+        <div class="sc-icon">₿</div>
+        <div><div class="sc-lbl">Bitcoin BTC</div><div class="sc-val btc-v" id="h-btc">–</div><div class="sc-sub">Dodaj cenę w panelu</div></div>
+      </div>
+      <div class="sc">
+        <div class="sc-icon eth-i">Ξ</div>
+        <div><div class="sc-lbl">Ethereum ETH</div><div class="sc-val" id="h-eth">–</div><div class="sc-sub">Dodaj cenę w panelu</div></div>
+      </div>
+      <div class="sc">
+        <div class="sc-icon alt-i">◈</div>
+        <div><div class="sc-lbl" id="h-alt-name">Altcoin</div><div class="sc-val" id="h-alt">–</div><div class="sc-sub">Dodaj w panelu → Notowania</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURED -->
+  <div id="featured-section">
+    <div class="section">
+      <div class="sh">
+        <div><div class="sh-title">WYRÓŻNIONY <span>ARTYKUŁ</span></div><div class="sh-bar"></div></div>
+      </div>
+      <div class="feat-card" id="feat-card">
+        <div class="feat-img">
+          <div class="feat-sym" id="feat-sym-el">₿</div>
+          <div class="feat-badge" id="feat-cat-el">Analiza</div>
+          <div class="feat-lbl">★ WYRÓŻNIONY</div>
+        </div>
+        <div class="feat-body">
+          <div class="pmeta">
+            <div class="pmeta-auth"><div class="av" id="feat-av">A</div><span id="feat-author-el">Autor</span></div>
+            <span class="pdot">·</span><span class="pdate" id="feat-date-el">–</span>
+            <span class="pdot">·</span><span class="pread" id="feat-read-el">5 min</span>
+          </div>
+          <h2 id="feat-title-el">Tytuł wyróżnionego artykułu</h2>
+          <p id="feat-exc-el">Excerpt pojawi się tutaj...</p>
+          <div class="tag-row" id="feat-tags-el"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="div-glw"></div>
+
+  <!-- POSTS -->
+  <div class="section" id="posts-sec">
+    <div class="sh">
+      <div>
+        <div class="sh-title" id="posts-hdg">NAJNOWSZE <span>ARTYKUŁY</span></div>
+        <div class="sh-bar"></div>
+        <div class="sh-sub" id="posts-sub">Wszystkie kategorie</div>
+      </div>
+    </div>
+    <div class="pgrid" id="pgrid">
+      <div class="empty-st"><div class="ek">📡</div>Brak artykułów. Wejdź do <strong>Panelu CMS</strong> i dodaj pierwszy wpis.</div>
+    </div>
+  </div>
+
+  <div class="div-glw"></div>
+
+  <!-- CATEGORIES -->
+  <div class="section">
+    <div class="sh"><div><div class="sh-title">KATEGORIE <span>TEMATYCZNE</span></div><div class="sh-bar"></div></div></div>
+    <div class="cat-grid">
+      <div class="ccard" onclick="filterCat('analysis');document.getElementById('posts-sec').scrollIntoView({behavior:'smooth'})">
+        <div class="cc-icon">📊</div><div class="cc-name">ANALIZY</div><div class="cc-cnt" id="cnt-analysis">0 artykułów</div>
+      </div>
+      <div class="ccard" onclick="filterCat('tutorial');document.getElementById('posts-sec').scrollIntoView({behavior:'smooth'})">
+        <div class="cc-icon">📖</div><div class="cc-name">TUTORIALE</div><div class="cc-cnt" id="cnt-tutorial">0 artykułów</div>
+      </div>
+      <div class="ccard" onclick="filterCat('defi');document.getElementById('posts-sec').scrollIntoView({behavior:'smooth'})">
+        <div class="cc-icon">⚡</div><div class="cc-name">DEFI</div><div class="cc-cnt" id="cnt-defi">0 artykułów</div>
+      </div>
+      <div class="ccard" onclick="filterCat('news');document.getElementById('posts-sec').scrollIntoView({behavior:'smooth'})">
+        <div class="cc-icon">📡</div><div class="cc-name">NEWS</div><div class="cc-cnt" id="cnt-news">0 artykułów</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="div-glw"></div>
+
+  <!-- SIDEBAR SECTION -->
+  <div class="section">
+    <div class="cs-wrap">
+      <div></div>
+      <div>
+        <div class="sb-card">
+          <h4>O BLOGU</h4>
+          <p class="about-txt" id="sidebar-about-el">Uzupełnij opis w panelu CMS → Sidebar.</p>
+          <div class="soc-row">
+            <div class="soc-btn">𝕏</div>
+            <div class="soc-btn">✈</div>
+            <div class="soc-btn">💬</div>
+          </div>
+        </div>
+        <div class="sb-card">
+          <h4>NEWSLETTER</h4>
+          <div class="nl-form">
+            <input class="nl-inp" type="email" placeholder="twoj@email.com">
+            <button class="nl-btn" onclick="showToast('suc','Zapisano! Sprawdź email.')">SUBSKRYBUJ →</button>
+          </div>
+        </div>
+        <div class="sb-card">
+          <h4>POPULARNE</h4>
+          <div id="popular-el"><p style="font-size:.75rem;color:var(--text-3)">Brak artykułów.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div class="ft-brand">
+        <div class="nav-logo" style="margin-bottom:.5rem">
+          <div class="logo-hex" style="width:30px;height:30px;font-size:.9rem" id="ft-logo-ic">₿</div>
+          <div class="logo-wordmark">
+            <div class="logo-name" style="font-size:1.1rem">KRYPTO<span>-RADAR</span></div>
+          </div>
+        </div>
+        <p id="footer-desc-el">Niezależny blog o kryptowalutach, DeFi i blockchain. Edukacja i analizy dla każdego.</p>
+      </div>
+      <div class="ft-col">
+        <h5>NAWIGACJA</h5>
+        <a onclick="showView('home')">Start</a>
+        <a onclick="filterCat('analysis');showView('home')">Analizy</a>
+        <a onclick="filterCat('tutorial');showView('home')">Tutoriale</a>
+        <a onclick="filterCat('defi');showView('home')">DeFi</a>
+      </div>
+      <div class="ft-col">
+        <h5>KATEGORIE</h5>
+        <a onclick="filterCat('news');showView('home')">News</a>
+        <a onclick="filterCat('defi');showView('home')">DeFi & Yield</a>
+        <a onclick="filterCat('analysis');showView('home')">Analiza tech.</a>
+        <a onclick="filterCat('tutorial');showView('home')">Podstawy</a>
+      </div>
+      <div class="ft-col">
+        <h5>KONTAKT</h5>
+        <a id="footer-email-el">kontakt@blog.com</a>
+        <a>Twitter / X</a><a>Telegram</a><a>Discord</a>
+      </div>
+    </div>
+    <div class="footer-bot">
+      <span id="footer-copy-el">© 2025 KRYPTO-RADAR</span>
+      <span class="ft-blip">LIVE · WEB3</span>
+    </div>
+  </footer>
+
+</div><!-- /page-wrap -->
+</div><!-- /home-view -->
+
+<!-- ═══════════════════ POST VIEW ═══════════════════ -->
+<div id="post-view" class="view">
+<div class="page-wrap">
+  <div class="post-full">
+    <button class="back-btn" onclick="showView('home')">← POWRÓT DO LISTY</button>
+    <div class="pv-cat pc-cat-b analysis" id="pv-cat-b">Analiza</div>
+    <h1 class="pv-title" id="pv-title">Tytuł</h1>
+    <p class="pv-exc" id="pv-exc"></p>
+    <div class="pmeta">
+      <div class="pmeta-auth"><div class="av" id="pv-av">A</div><span id="pv-auth">Autor</span></div>
+      <span class="pdot">·</span><span class="pdate" id="pv-date">–</span>
+      <span class="pdot">·</span><span class="pread" id="pv-read">5 min</span>
+    </div>
+    <div class="post-div"></div>
+    <div class="post-body" id="pv-body"></div>
+  </div>
+  <footer>
+    <div class="footer-bot" style="max-width:760px;margin:0 auto">
+      <button class="back-btn" onclick="showView('home')" style="margin-bottom:0">← Wszystkie artykuły</button>
+      <span class="ft-blip">KRYPTO-RADAR</span>
+    </div>
+  </footer>
+</div>
+</div>
+
+<!-- ═══════════════════ ADMIN ═══════════════════ -->
+<div id="admin-view" class="view">
+<div class="a-layout">
+
+  <!-- SIDEBAR -->
+  <div class="a-side">
+    <div class="a-side-ttl">GŁÓWNE</div>
+    <button class="anav act" onclick="swA('dash',this)"><span class="ni">📊</span>Dashboard</button>
+
+    <div class="a-side-ttl">TREŚCI</div>
+    <button class="anav" onclick="swA('posts',this)"><span class="ni">📝</span>Artykuły<span class="a-badge" id="badge-cnt">0</span></button>
+    <button class="anav" onclick="swA('newpost',this)"><span class="ni">✏️</span>Nowy artykuł</button>
+    <button class="anav" onclick="swA('market',this)"><span class="ni">💹</span>Notowania</button>
+
+    <div class="a-side-ttl">WYGLĄD</div>
+    <button class="anav" onclick="swA('hero',this)"><span class="ni">🖼</span>Hero / Baner</button>
+    <button class="anav" onclick="swA('navbar',this)"><span class="ni">🔗</span>Nawigacja</button>
+    <button class="anav" onclick="swA('footer-s',this)"><span class="ni">📄</span>Stopka</button>
+
+    <div class="a-side-ttl">USTAWIENIA</div>
+    <button class="anav" onclick="swA('settings',this)"><span class="ni">⚙</span>Ogólne</button>
+    <button class="anav" onclick="swA('sidebar-s',this)"><span class="ni">📋</span>Sidebar</button>
+
+    <div style="padding:1rem 1.1rem;margin-top:1rem">
+      <button class="btn-sv" style="width:100%" onclick="showView('home')">← WRÓĆ DO STRONY</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="a-cont">
+
+    <!-- DASHBOARD -->
+    <div class="a-sec act" id="sec-dash">
+      <div class="a-hdr"><h2>DASHBOARD</h2><p>Witaj w panelu CMS · KRYPTO-RADAR</p></div>
+      <div class="a-stats">
+        <div class="ast"><div class="ast-l">Artykuły</div><div class="ast-v" id="ds-tot">0</div><div class="ast-n">łącznie</div></div>
+        <div class="ast"><div class="ast-l">Opublikowane</div><div class="ast-v" id="ds-pub">0</div><div class="ast-n">widoczne</div></div>
+        <div class="ast"><div class="ast-l">Szkice</div><div class="ast-v" id="ds-dft">0</div><div class="ast-n">w przygotowaniu</div></div>
+        <div class="ast"><div class="ast-l">Wyróżniony</div><div class="ast-v" id="ds-feat">–</div><div class="ast-n">baner główny</div></div>
+      </div>
+      <div class="a-card">
+        <h3>SZYBKIE AKCJE</h3>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <button class="btn-sv" onclick="swA('newpost',null)">✏️ Nowy artykuł</button>
+          <button class="btn-edt" onclick="swA('hero',null)">🖼 Edytuj hero</button>
+          <button class="btn-edt" onclick="swA('settings',null)">⚙ Ustawienia</button>
+          <button class="btn-edt" onclick="swA('market',null)">💹 Notowania</button>
+        </div>
+      </div>
+      <div class="a-card">
+        <h3>OSTATNIE ARTYKUŁY</h3>
+        <table class="a-tbl"><thead><tr><th>Tytuł</th><th>Kat.</th><th>Status</th><th>Data</th></tr></thead>
+        <tbody id="dash-recent"></tbody></table>
+      </div>
+    </div>
+
+    <!-- POSTS LIST -->
+    <div class="a-sec" id="sec-posts">
+      <div class="a-hdr"><h2>ARTYKUŁY</h2><p>Lista wszystkich wpisów</p></div>
+      <div class="a-card">
+        <table class="a-tbl"><thead><tr><th>Tytuł</th><th>Kategoria</th><th>Status</th><th>Wyróżniony</th><th>Data</th><th>Akcje</th></tr></thead>
+        <tbody id="posts-tbl"></tbody></table>
+      </div>
+    </div>
+
+    <!-- NEW POST -->
+    <div class="a-sec" id="sec-newpost">
+      <div class="a-hdr"><h2 id="pf-head">NOWY ARTYKUŁ</h2><p>Wypełnij formularz i opublikuj</p></div>
+      <input type="hidden" id="edit-id">
+      <div class="a-card">
+        <h3>PODSTAWOWE INFORMACJE</h3>
+        <div class="fg"><label>Tytuł artykułu *</label><input class="fc" id="pf-title" placeholder="np. Analiza fundamentalna Ethereum 2025"></div>
+        <div class="fg"><label>Krótki opis / excerpt *</label><textarea class="fc" id="pf-exc" rows="3" placeholder="1-2 zdania zachęcające do czytania..."></textarea></div>
+        <div class="fr">
+          <div class="fg"><label>Kategoria</label>
+            <select class="fc" id="pf-cat">
+              <option value="analysis">📊 Analiza</option>
+              <option value="tutorial">📖 Tutorial</option>
+              <option value="defi">⚡ DeFi</option>
+              <option value="news">📡 News</option>
+            </select>
+          </div>
+          <div class="fg"><label>Tagi (przecinkami)</label><input class="fc" id="pf-tags" placeholder="Bitcoin, ETH, Layer2"></div>
+        </div>
+        <div class="fr">
+          <div class="fg"><label>Autor</label><input class="fc" id="pf-author" placeholder="Nick / imię autora"></div>
+          <div class="fg"><label>Czas czytania</label><input class="fc" id="pf-read" placeholder="np. 8 min czytania"></div>
+        </div>
+        <div class="fr">
+          <div class="fg"><label>Symbol monety (ikona miniaturki)</label><input class="fc" id="pf-sym" placeholder="₿  Ξ  ◈  ◆  ⬡"></div>
+          <div class="fg"><label>Status</label>
+            <select class="fc" id="pf-status">
+              <option value="published">✅ Opublikowany</option>
+              <option value="draft">🟡 Szkic</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg">
+          <div class="tog-wrap">
+            <label class="tog"><input type="checkbox" id="pf-feat" onchange="chkFeat()"><span class="tog-sl"></span></label>
+            <span class="tog-lbl">Ustaw jako wyróżniony artykuł (pojawi się w baner główny)</span>
+          </div>
+        </div>
+      </div>
+      <div class="a-card">
+        <h3>TREŚĆ ARTYKUŁU</h3>
+        <p style="font-size:.72rem;color:var(--text-3);margin-bottom:.7rem;font-family:var(--fm)">Markdown: **pogrubienie** *kursywa* # Nagłówek > Cytat - lista `kod`</p>
+        <div class="fg"><textarea class="fc" id="pf-content" rows="18" placeholder="Napisz treść artykułu...&#10;&#10;## Wstęp&#10;&#10;Twoja treść tutaj...&#10;&#10;## Analiza&#10;&#10;Kolejna sekcja..."></textarea></div>
+      </div>
+      <div style="display:flex;gap:.7rem;align-items:center">
+        <button class="btn-sv" onclick="savePost()">💾 ZAPISZ ARTYKUŁ</button>
+        <button class="btn-del" onclick="resetForm()" style="background:rgba(255,255,255,.04);color:var(--text-2);border-color:var(--border)">✕ Wyczyść</button>
+      </div>
+    </div>
+
+    <!-- MARKET -->
+    <div class="a-sec" id="sec-market">
+      <div class="a-hdr"><h2>NOTOWANIA</h2><p>Ticker i ceny w sekcji hero</p></div>
+      <div class="a-card">
+        <h3>TICKER – PASEK CENOWY</h3>
+        <div id="ticker-admin"></div>
+        <button class="btn-add" onclick="addTickerRow()" style="margin-top:.7rem">+ Dodaj walutę</button>
+      </div>
+      <div class="a-card">
+        <h3>HERO – CENY</h3>
+        <div class="fr3">
+          <div class="fg"><label>Bitcoin BTC – cena</label><input class="fc" id="mkt-btc" placeholder="np. $67,400"></div>
+          <div class="fg"><label>Ethereum ETH – cena</label><input class="fc" id="mkt-eth" placeholder="np. $3,520"></div>
+          <div class="fg"><label>Altcoin – nazwa</label><input class="fc" id="mkt-aname" placeholder="np. Solana (SOL)"></div>
+        </div>
+        <div class="fr3"><div></div><div></div>
+          <div class="fg"><label>Altcoin – cena</label><input class="fc" id="mkt-alt" placeholder="np. $158.40"></div>
+        </div>
+        <button class="btn-sv" onclick="saveMarket()">💾 ZAPISZ NOTOWANIA</button>
+      </div>
+    </div>
+
+    <!-- HERO -->
+    <div class="a-sec" id="sec-hero">
+      <div class="a-hdr"><h2>HERO / BANER</h2><p>Główna sekcja strony</p></div>
+      <div class="a-card">
+        <h3>TEKST BANERA</h3>
+        <div class="fg"><label>Etykieta nad tytułem</label><input class="fc" id="he-tag" placeholder="np. Blog kryptowalutowy"></div>
+        <div class="fg"><label>Tytuł (każda linia = nowy rząd, 2. linia – złoty gradient)</label><textarea class="fc" id="he-title" rows="3" placeholder="Linia 1&#10;Linia z gradientem&#10;Linia przyciemniona"></textarea></div>
+        <div class="fg"><label>Opis pod tytułem</label><textarea class="fc" id="he-desc" rows="4" placeholder="Opis bloga..."></textarea></div>
+        <button class="btn-sv" onclick="saveHero()">💾 ZAPISZ HERO</button>
+      </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <div class="a-sec" id="sec-navbar">
+      <div class="a-hdr"><h2>NAWIGACJA</h2><p>Logo i nazwa strony</p></div>
+      <div class="a-card">
+        <h3>LOGO I MARKA</h3>
+        <div class="fr">
+          <div class="fg"><label>Nazwa strony</label><input class="fc" id="nb-name" placeholder="np. KRYPTO-RADAR"></div>
+          <div class="fg"><label>Symbol logo</label><input class="fc" id="nb-icon" placeholder="₿  Ξ  ◈  ⬡"></div>
+        </div>
+        <button class="btn-sv" onclick="saveNavbar()">💾 ZAPISZ NAWIGACJĘ</button>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="a-sec" id="sec-footer-s">
+      <div class="a-hdr"><h2>STOPKA</h2><p>Dolna część strony</p></div>
+      <div class="a-card">
+        <h3>DANE STOPKI</h3>
+        <div class="fg"><label>Opis w stopce</label><textarea class="fc" id="ft-desc" rows="3" placeholder="Krótki opis..."></textarea></div>
+        <div class="fr">
+          <div class="fg"><label>Email kontaktowy</label><input class="fc" id="ft-email" placeholder="kontakt@blog.com"></div>
+          <div class="fg"><label>Tekst copyright</label><input class="fc" id="ft-copy" placeholder="© 2025 KRYPTO-RADAR"></div>
+        </div>
+        <button class="btn-sv" onclick="saveFooter()">💾 ZAPISZ STOPKĘ</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="a-sec" id="sec-settings">
+      <div class="a-hdr"><h2>USTAWIENIA</h2><p>Konfiguracja globalna</p></div>
+      <div class="a-card">
+        <h3>TYTUŁ KARTY PRZEGLĄDARKI</h3>
+        <div class="fg"><input class="fc" id="st-title" placeholder="np. KRYPTO-RADAR – Blog kryptowalutowy"></div>
+        <button class="btn-sv" onclick="saveSettings()">💾 ZAPISZ</button>
+      </div>
+      <div class="a-card">
+        <h3>KOLOR AKCENTU</h3>
+        <p style="font-size:.72rem;color:var(--text-3);margin-bottom:.9rem;font-family:var(--fm)">Wybierz dominujący kolor akcentu interfejsu</p>
+        <div class="col-opts">
+          <div class="c-opt sel" style="background:#f7931a" onclick="setAccent('#f7931a','#c27314','#ffb84d','#f7931a 0%,#ffb84d 60%,#ffd166 100%')"></div>
+          <div class="c-opt" style="background:#00d4ff" onclick="setAccent('#00d4ff','#0097bb','#7ae8ff','#00d4ff 0%,#7ae8ff 50%,#00a8ff 100%')"></div>
+          <div class="c-opt" style="background:#00ff88" onclick="setAccent('#00ff88','#00b860','#7fffb8','#00ff88 0%,#7fffb8 50%,#00e070 100%')"></div>
+          <div class="c-opt" style="background:#b06cff" onclick="setAccent('#b06cff','#7b3fbf','#d4aaff','#b06cff 0%,#d4aaff 50%,#8a3fff 100%')"></div>
+          <div class="c-opt" style="background:#ff3c3c" onclick="setAccent('#ff3c3c','#cc2222','#ff8888','#ff3c3c 0%,#ff8888 50%,#ff1a1a 100%')"></div>
+          <div class="c-opt" style="background:#f7c948" onclick="setAccent('#f7c948','#c49a1a','#ffe48a','#f7c948 0%,#ffe48a 50%,#f7a900 100%')"></div>
+        </div>
+      </div>
+      <div class="a-card" style="border-left:3px solid var(--red)">
+        <h3>⚠ NIEBEZPIECZNA STREFA</h3>
+        <p style="font-size:.8rem;color:var(--text-2);margin-bottom:1rem">Usuń wszystkie artykuły i przywróć domyślne ustawienia.</p>
+        <button class="btn-del" onclick="if(confirm('Usunąć WSZYSTKIE artykuły?'))resetAll()">RESETUJ WSZYSTKIE DANE</button>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="a-sec" id="sec-sidebar-s">
+      <div class="a-hdr"><h2>SIDEBAR</h2><p>Opis bloga w bocznym panelu</p></div>
+      <div class="a-card">
+        <h3>OPIS BLOGA</h3>
+        <div class="fg"><textarea class="fc" id="sb-about" rows="5" placeholder="Napisz kilka zdań o blogu, autorze, misji..."></textarea></div>
+        <button class="btn-sv" onclick="saveSidebar()">💾 ZAPISZ</button>
+      </div>
+    </div>
+
+  </div><!-- /a-cont -->
+</div><!-- /a-layout -->
+</div><!-- /admin-view -->
+
+<!-- MODAL -->
+<div class="modal-ov" id="feat-modal">
+  <div class="modal">
+    <button class="modal-cl" onclick="cancelFeat()">✕</button>
+    <h3>⚠ Wyróżniony artykuł</h3>
+    <p style="font-size:.85rem;color:var(--text-2);line-height:1.7;margin-bottom:1.4rem">Istnieje już wyróżniony artykuł. Zastąpić go tym nowym?</p>
+    <div style="display:flex;gap:.7rem">
+      <button class="btn-sv" onclick="confirmFeat()">Tak, zastąp</button>
+      <button class="btn-del" style="background:rgba(255,255,255,.04);color:var(--text-2);border-color:var(--border)" onclick="cancelFeat()">Anuluj</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const S={
+  posts:[],
+  market:{btc:'',eth:'',altName:'Altcoin',alt:'',ticker:[]},
+  hero:{tag:'Blog kryptowalutowy',title:'KRYPTO\nRADAR\nWEB3',desc:'Dodaj opis strony w panelu CMS.'},
+  navbar:{name:'KRYPTO-RADAR',icon:'₿'},
+  footer:{desc:'Niezależny blog o kryptowalutach, DeFi i blockchain.', email:'kontakt@blog.com', copy:'© 2025 KRYPTO-RADAR'},
+  settings:{pageTitle:'KRYPTO-RADAR'},
+  sidebar:{about:'Uzupełnij opis w panelu CMS → Sidebar.'},
+  curFilter:'all'
+};
+let _fp=false;
+function SS(){try{localStorage.setItem('kr_v2',JSON.stringify(S))}catch(e){}}
+function LS(){try{const d=localStorage.getItem('kr_v2');if(d)Object.assign(S,JSON.parse(d))}catch(e){}}
+LS();
+document.addEventListener('DOMContentLoaded',()=>{applySettings();renderAll();buildForms();updDash();updBadge()});
+function renderAll(){renderHero();renderNavbar();renderFooter();renderSidebar();renderPosts();renderFeat();updCats();buildTicker()}
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>{el.classList.remove('active');if(el.id==='admin-view')el.style.display='none'});
+  if(v==='admin'){const av=document.getElementById('admin-view');av.style.display='flex';av.classList.add('active')}
+  else{const el=document.getElementById(v+'-view');if(el)el.classList.add('active')}
+  window.scrollTo({top:0,behavior:'smooth'})
+}
+function openAdmin(){buildForms();updDash();updBadge();showView('admin')}
+function openPost(id){
+  const p=S.posts.find(x=>x.id===id);if(!p)return;
+  document.getElementById('pv-title').textContent=p.title;
+  document.getElementById('pv-exc').textContent=p.excerpt;
+  const cb=document.getElementById('pv-cat-b');cb.textContent=catLbl(p.category);cb.className='pv-cat pc-cat-b '+p.category;
+  document.getElementById('pv-auth').textContent=p.author||'Autor';
+  document.getElementById('pv-av').textContent=(p.author||'A')[0].toUpperCase();
+  document.getElementById('pv-date').textContent=p.date;
+  document.getElementById('pv-read').textContent=p.readtime||'5 min czytania';
+  document.getElementById('pv-body').innerHTML=parseMd(p.content||'');
+  showView('post')
+}
+function parseMd(md){
+  let h=md.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^> (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code>$1</code>').replace(/^[-*] (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs,'<ul>$1</ul>').replace(/\n\n/g,'</p><p>');
+  return '<p>'+h+'</p>'
+}
+function filterCat(cat){
+  S.curFilter=cat;
+  const hdgs={all:'NAJNOWSZE <span>ARTYKUŁY</span>',analysis:'ANALIZY <span>KRYPTOWALUT</span>',tutorial:'TUTORIALE <span>I PORADNIKI</span>',defi:'DEFI <span>& PROTOKOŁY</span>',news:'AKTUALNOŚCI <span>& NEWS</span>'};
+  const subs={all:'Wszystkie kategorie',analysis:'Kategoria: Analiza',tutorial:'Kategoria: Tutorial',defi:'Kategoria: DeFi',news:'Kategoria: News'};
+  document.getElementById('posts-hdg').innerHTML=hdgs[cat]||hdgs.all;
+  document.getElementById('posts-sub').textContent=subs[cat]||'';
+  renderPosts()
+}
+function renderPosts(){
+  const grid=document.getElementById('pgrid');
+  let posts=S.posts.filter(p=>p.status==='published');
+  if(S.curFilter!=='all')posts=posts.filter(p=>p.category===S.curFilter);
+  posts.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!posts.length){grid.innerHTML=`<div class="empty-st"><div class="ek">📡</div>Brak artykułów${S.curFilter!=='all'?' w tej kategorii':''}.&nbsp;Wejdź do <strong>Panelu CMS</strong> i dodaj pierwszy wpis.</div>`;return}
+  grid.innerHTML=posts.map(p=>cardHTML(p)).join('');
+  updCats();renderPop()
+}
+function cardHTML(p){const tags=(p.tags||'').split(',').filter(Boolean).slice(0,3).map(t=>`<span class="tag">${esc(t.trim())}</span>`).join('');return`<div class="pc" onclick="openPost('${p.id}')"><div class="pc-img"><div class="pc-sym">${p.symbol||'₿'}</div><div class="pc-cat-b ${p.category}">${catLbl(p.category)}</div></div><div class="pc-body"><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p><div class="pc-foot"><span class="pc-dt">${p.date}</span><span class="pc-rd">${p.readtime||'5 min'} →</span></div><div class="tag-row" style="margin-top:.65rem">${tags}</div></div></div>`}
+function renderFeat(){const f=S.posts.find(p=>p.featured&&p.status==='published');const sec=document.getElementById('featured-section');if(!f){sec.style.display='none';return}sec.style.display='block';document.getElementById('feat-sym-el').textContent=f.symbol||'₿';document.getElementById('feat-cat-el').textContent=catLbl(f.category);document.getElementById('feat-av').textContent=(f.author||'A')[0].toUpperCase();document.getElementById('feat-author-el').textContent=f.author||'Autor';document.getElementById('feat-date-el').textContent=f.date;document.getElementById('feat-read-el').textContent=f.readtime||'5 min';document.getElementById('feat-title-el').textContent=f.title;document.getElementById('feat-exc-el').textContent=f.excerpt;document.getElementById('feat-tags-el').innerHTML=(f.tags||'').split(',').filter(Boolean).slice(0,4).map(t=>`<span class="tag hot">${esc(t.trim())}</span>`).join('');document.getElementById('feat-card').onclick=()=>openPost(f.id)}
+function renderPop(){const pub=S.posts.filter(p=>p.status==='published').slice(0,5);const el=document.getElementById('popular-el');if(!pub.length){el.innerHTML='<p style="font-size:.75rem;color:var(--text-3)">Brak artykułów.</p>';return}el.innerHTML=pub.map((p,i)=>`<div class="pop-it" onclick="openPost('${p.id}')"><span class="pop-n">${i+1}</span><span class="pop-t">${esc(p.title)}</span></div>`).join('')}
+function updCats(){const pub=S.posts.filter(p=>p.status==='published');['analysis','tutorial','defi','news'].forEach(c=>{const n=pub.filter(p=>p.category===c).length;document.getElementById('cnt-'+c).textContent=n+' '+pl(n)})}
+function renderHero(){document.getElementById('hero-tag-el').textContent=S.hero.tag;const lines=S.hero.title.split('\n');const he=document.getElementById('hero-title-el');if(lines.length>1){he.innerHTML=lines.map((l,i)=>i===1?`<span class="hl">${esc(l)}</span>`:i===2?`<span class="dim">${esc(l)}</span>`:esc(l)).join('<br>')}else{he.textContent=S.hero.title}document.getElementById('hero-desc-el').textContent=S.hero.desc;document.getElementById('h-btc').textContent=S.market.btc||'–';document.getElementById('h-eth').textContent=S.market.eth||'–';document.getElementById('h-alt').textContent=S.market.alt||'–';document.getElementById('h-alt-name').textContent=S.market.altName||'Altcoin'}
+function renderNavbar(){const n=S.navbar.name||'KRYPTO-RADAR';['nav-name-el','footer-name-el'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=n});['logo-icon-el','ft-logo-ic'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=S.navbar.icon||'₿'})}
+function renderFooter(){const fd=document.getElementById('footer-desc-el');if(fd)fd.textContent=S.footer.desc;const fe=document.getElementById('footer-email-el');if(fe)fe.textContent=S.footer.email;const fc=document.getElementById('footer-copy-el');if(fc)fc.textContent=S.footer.copy}
+function renderSidebar(){const el=document.getElementById('sidebar-about-el');if(el)el.textContent=S.sidebar.about}
+function buildTicker(){const items=S.market.ticker.length?S.market.ticker:[{sym:'BTC',price:S.market.btc||'–',change:''},{sym:'ETH',price:S.market.eth||'–',change:''}];const h=items.map(t=>`<div class="tick-it"><div class="tick-dot"></div><span class="ts">${esc(t.sym)}</span><span>${esc(t.price)}</span>${t.change?`<span class="${t.change.startsWith('-')?'td':'tu'}">${esc(t.change)}</span>`:''}</div>`).join('');document.getElementById('ticker-inner').innerHTML=h+h}
+function renderTickerAdmin(){const d=document.getElementById('ticker-admin');if(!S.market.ticker.length){d.innerHTML='<p style="font-size:.75rem;color:var(--text-3);margin-bottom:.5rem">Brak walut.</p>';return}d.innerHTML=S.market.ticker.map((t,i)=>`<div style="display:flex;gap:.45rem;margin-bottom:.45rem;align-items:center"><input class="fc" style="flex:.7" value="${esc(t.sym)}" oninput="S.market.ticker[${i}].sym=this.value" placeholder="SYM"><input class="fc" style="flex:1" value="${esc(t.price)}" oninput="S.market.ticker[${i}].price=this.value" placeholder="Cena"><input class="fc" style="flex:.8" value="${esc(t.change)}" oninput="S.market.ticker[${i}].change=this.value" placeholder="Zmiana %"><button class="btn-del" onclick="S.market.ticker.splice(${i},1);renderTickerAdmin()">✕</button></div>`).join('')}
+function addTickerRow(){S.market.ticker.push({sym:'',price:'',change:''});renderTickerAdmin()}
+function savePost(){const ttl=document.getElementById('pf-title').value.trim();const exc=document.getElementById('pf-exc').value.trim();if(!ttl||!exc){showToast('err','Wypełnij tytuł i opis!');return}const eid=document.getElementById('edit-id').value;const feat=document.getElementById('pf-feat').checked;if(feat)S.posts.forEach(p=>{if(p.id!==eid)p.featured=false});const data={title:ttl,excerpt:exc,category:document.getElementById('pf-cat').value,tags:document.getElementById('pf-tags').value,author:document.getElementById('pf-author').value,readtime:document.getElementById('pf-read').value,symbol:document.getElementById('pf-sym').value||'₿',status:document.getElementById('pf-status').value,featured:feat,content:document.getElementById('pf-content').value,date:new Date().toLocaleDateString('pl-PL')};if(eid){const idx=S.posts.findIndex(p=>p.id===eid);if(idx>=0)S.posts[idx]={...S.posts[idx],...data}}else{data.id='p'+Date.now();S.posts.unshift(data)}SS();renderAll();updDash();updBadge();resetForm();showToast('suc',eid?'Zaktualizowano!':'Opublikowano!');swA('posts',null)}
+function saveMarket(){S.market.btc=document.getElementById('mkt-btc').value;S.market.eth=document.getElementById('mkt-eth').value;S.market.altName=document.getElementById('mkt-aname').value||'Altcoin';S.market.alt=document.getElementById('mkt-alt').value;SS();renderHero();buildTicker();showToast('suc','Notowania zapisane!')}
+function saveHero(){S.hero.tag=document.getElementById('he-tag').value;S.hero.title=document.getElementById('he-title').value;S.hero.desc=document.getElementById('he-desc').value;SS();renderHero();showToast('suc','Hero zapisany!')}
+function saveNavbar(){S.navbar.name=document.getElementById('nb-name').value;S.navbar.icon=document.getElementById('nb-icon').value||'₿';SS();renderNavbar();showToast('suc','Nawigacja zapisana!')}
+function saveFooter(){S.footer.desc=document.getElementById('ft-desc').value;S.footer.email=document.getElementById('ft-email').value;S.footer.copy=document.getElementById('ft-copy').value;SS();renderFooter();showToast('suc','Stopka zapisana!')}
+function saveSettings(){S.settings.pageTitle=document.getElementById('st-title').value;document.title=S.settings.pageTitle;SS();showToast('suc','Ustawienia zapisane!')}
+function saveSidebar(){S.sidebar.about=document.getElementById('sb-about').value;SS();renderSidebar();showToast('suc','Sidebar zapisany!')}
+function swA(sec,btn){document.querySelectorAll('.anav').forEach(b=>b.classList.remove('act'));if(btn)btn.classList.add('act');else{document.querySelectorAll('.anav').forEach(b=>{if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+sec+"'"))b.classList.add('act')})}document.querySelectorAll('.a-sec').forEach(s=>s.classList.remove('act'));const el=document.getElementById('sec-'+sec);if(el)el.classList.add('act');if(sec==='market')renderTickerAdmin()}
+function buildForms(){document.getElementById('he-tag').value=S.hero.tag;document.getElementById('he-title').value=S.hero.title;document.getElementById('he-desc').value=S.hero.desc;document.getElementById('nb-name').value=S.navbar.name;document.getElementById('nb-icon').value=S.navbar.icon;document.getElementById('ft-desc').value=S.footer.desc;document.getElementById('ft-email').value=S.footer.email;document.getElementById('ft-copy').value=S.footer.copy;document.getElementById('st-title').value=S.settings.pageTitle;document.getElementById('sb-about').value=S.sidebar.about;document.getElementById('mkt-btc').value=S.market.btc;document.getElementById('mkt-eth').value=S.market.eth;document.getElementById('mkt-aname').value=S.market.altName;document.getElementById('mkt-alt').value=S.market.alt;renderPostsTable()}
+function renderPostsTable(){const tb=document.getElementById('posts-tbl');const dr=document.getElementById('dash-recent');const empty=(c)=>`<tr><td colspan="${c}" style="color:var(--text-3);font-size:.75rem;padding:1.4rem .7rem;font-family:var(--fm)">Brak artykułów.</td></tr>`;if(!S.posts.length){tb.innerHTML=empty(6);dr.innerHTML=empty(4);return}tb.innerHTML=S.posts.map(p=>`<tr><td class="ttt">${esc(p.title)}</td><td><span class="pc-cat-b ${p.category}" style="font-size:.58rem;position:relative;z-index:1">${catLbl(p.category)}</span></td><td><span class="spill ${p.status==='published'?'pub':'dft'}">${p.status==='published'?'Pub':'Szkic'}</span></td><td>${p.featured?'<span style="color:var(--btc);text-shadow:0 0 6px rgba(247,147,26,.5)">★</span>':'–'}</td><td style="font-family:var(--fm);font-size:.68rem">${p.date}</td><td class="acts"><button class="btn-edt" onclick="editPost('${p.id}')">Edytuj</button><button class="btn-del" onclick="delPost('${p.id}')">Usuń</button></td></tr>`).join('');dr.innerHTML=S.posts.slice(0,5).map(p=>`<tr><td class="ttt" style="max-width:190px">${esc(p.title)}</td><td><span class="pc-cat-b ${p.category}" style="font-size:.58rem;position:relative;z-index:1">${catLbl(p.category)}</span></td><td><span class="spill ${p.status==='published'?'pub':'dft'}">${p.status==='published'?'Pub':'Szkic'}</span></td><td style="font-family:var(--fm);font-size:.68rem">${p.date}</td></tr>`).join('')}
+function editPost(id){const p=S.posts.find(x=>x.id===id);if(!p)return;document.getElementById('edit-id').value=id;document.getElementById('pf-head').textContent='EDYTUJ ARTYKUŁ';document.getElementById('pf-title').value=p.title;document.getElementById('pf-exc').value=p.excerpt;document.getElementById('pf-cat').value=p.category;document.getElementById('pf-tags').value=p.tags||'';document.getElementById('pf-author').value=p.author||'';document.getElementById('pf-read').value=p.readtime||'';document.getElementById('pf-sym').value=p.symbol||'';document.getElementById('pf-status').value=p.status;document.getElementById('pf-feat').checked=!!p.featured;document.getElementById('pf-content').value=p.content||'';swA('newpost',null)}
+function delPost(id){if(!confirm('Usunąć?'))return;S.posts=S.posts.filter(p=>p.id!==id);SS();renderAll();renderPostsTable();updDash();updBadge();showToast('suc','Usunięto.')}
+function resetForm(){document.getElementById('edit-id').value='';document.getElementById('pf-head').textContent='NOWY ARTYKUŁ';['pf-title','pf-exc','pf-tags','pf-author','pf-read','pf-sym','pf-content'].forEach(id=>document.getElementById(id).value='');document.getElementById('pf-cat').value='analysis';document.getElementById('pf-status').value='published';document.getElementById('pf-feat').checked=false}
+function updDash(){document.getElementById('ds-tot').textContent=S.posts.length;document.getElementById('ds-pub').textContent=S.posts.filter(p=>p.status==='published').length;document.getElementById('ds-dft').textContent=S.posts.filter(p=>p.status==='draft').length;const f=S.posts.find(p=>p.featured);document.getElementById('ds-feat').textContent=f?'✓':'–';renderPostsTable()}
+function updBadge(){document.getElementById('badge-cnt').textContent=S.posts.length}
+function chkFeat(){if(!document.getElementById('pf-feat').checked)return;const eid=document.getElementById('edit-id').value;if(S.posts.find(p=>p.featured&&p.id!==eid)){_fp=true;document.getElementById('feat-modal').classList.add('on')}}
+function confirmFeat(){_fp=false;document.getElementById('feat-modal').classList.remove('on')}
+function cancelFeat(){_fp=false;document.getElementById('pf-feat').checked=false;document.getElementById('feat-modal').classList.remove('on')}
+function applySettings(){document.title=S.settings.pageTitle||'KRYPTO-RADAR'}
+function setAccent(c,lo,hi,grd){
+  document.documentElement.style.setProperty('--btc',c);
+  document.documentElement.style.setProperty('--btc-lo',lo);
+  document.documentElement.style.setProperty('--btc-hi',hi);
+  document.documentElement.style.setProperty('--grd',`linear-gradient(135deg,${grd})`);
+  document.documentElement.style.setProperty('--grd-r',`linear-gradient(315deg,${grd})`);
+  document.documentElement.style.setProperty('--g1',`0 0 12px ${c}80`);
+  document.documentElement.style.setProperty('--g2',`0 0 30px ${c}80, 0 0 80px ${c}2e`);
+  document.documentElement.style.setProperty('--g3',`0 0 60px ${c}99, 0 0 140px ${c}40`);
+  document.documentElement.style.setProperty('--border',`${c}22`);
+  document.documentElement.style.setProperty('--border-h',`${c}88`);
+  S.settings.accent=c;SS();
+  document.querySelectorAll('.c-opt').forEach(el=>el.classList.remove('sel'));
+  event.target.classList.add('sel');
+  showToast('suc','Kolor zaktualizowany!')
+}
+function resetAll(){S.posts=[];SS();renderAll();updDash();updBadge();buildForms();showToast('suc','Zresetowano.')}
+function showToast(type,msg){const t=document.getElementById('toast');document.getElementById('tmsg').textContent=msg;t.className='toast '+type+' on';setTimeout(()=>t.classList.remove('on'),3200)}
+function catLbl(c){return{analysis:'Analiza',tutorial:'Tutorial',defi:'DeFi',news:'News'}[c]||c}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function pl(n){if(n===1)return'artykuł';if(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))return'artykuły';return'artykułów'}
+</script>
+</body>
+</html>
